@@ -36,7 +36,7 @@ async function flush(){
 }
 window.addEventListener("beforeunload",ev=>{if(disk&&(dirty||inflight||blocked)){ev.preventDefault();ev.returnValue=""}});
 async function bootDisk(){
-  document.body.style.pointerEvents="none";
+  document.body.inert=true;
   status("Φόρτωση…");
   try{
     const browserCopy=JSON.parse(JSON.stringify(state));
@@ -52,20 +52,21 @@ async function bootDisk(){
       const hasBrowserData=browserCopy.scenes.length||browserCopy.world.length||browserCopy.conversation.length||browserCopy.vision||browserCopy.chapters.length||browserCopy.title!==blank().title;
       if(hasBrowserData&&JSON.stringify(browserCopy)!==JSON.stringify(saved)){
         // Preserve the divergent browser copy instead of silently overwriting.
-        try{localStorage.setItem(K+".recovery."+Date.now(),JSON.stringify(browserCopy))}catch{}
-        if(confirm("Υπάρχει διαφορετική ιστορία στον browser. Να κατεβάσεις αντίγραφό της πριν ανοίξεις την έκδοση του δίσκου;"))download("browser-recovery.json",JSON.stringify(browserCopy,null,2),"application/json");
+        let preserved=false;try{localStorage.setItem(K+".recovery."+Date.now(),JSON.stringify(browserCopy));preserved=true}catch{}
+        if(confirm("Υπάρχει διαφορετική ιστορία στον browser. Να κατεβάσεις αντίγραφό της πριν ανοίξεις την έκδοση του δίσκου;")){download("browser-recovery.json",JSON.stringify(browserCopy,null,2),"application/json");preserved=true}
+        if(!preserved)throw Error("Δεν διατηρήθηκε το διαφορετικό αντίγραφο του browser. Εξήγαγέ το πριν συνεχίσεις.");
       }
       state=saved;try{localStorage.setItem(K,JSON.stringify(state))}catch{}status("Στον δίσκο ✓")
     }
   }catch(err){
     if(disk){blocked=true;status("Πρόβλημα φόρτωσης — "+err.message)}
     else status("Μόνο browser — εκκίνησε την εφαρμογή Mac")
-  }finally{booting=false;document.body.style.pointerEvents="";render()}
+  }finally{booting=false;document.body.inert=false;render()}
 }
 async function maintenanceAction(path,extra={}){
   if(!disk){alert("Άνοιξε την εγκατεστημένη εφαρμογή Mac.");return}
   if(maintenance||busy)return;
-  maintenance=true;document.body.style.pointerEvents="none";
+  maintenance=true;document.body.inert=true;
   try{
     if(!await flush())throw Error("Δεν αποθηκεύτηκε το έργο. Εξήγαγε αντίγραφο ή διόρθωσε τη σύνδεση.");
     status("Εκτέλεση…");const result=await request(path,{expected:disk.revision,...extra});
@@ -73,7 +74,7 @@ async function maintenanceAction(path,extra={}){
     else if(path==="/api/update"||path==="/api/rollback"){if(result.changed===false){status("Ήδη στην τελευταία έκδοση");alert("Η εφαρμογή είναι ενημερωμένη.")}else{location.reload()}}
     else{status("Αντίγραφο ασφαλείας ✓");alert("Αποθηκεύτηκε αντίγραφο στον φάκελο Data/Backups.")}
   }catch(err){status("Η ενέργεια απέτυχε");alert(err.message)}
-  finally{maintenance=false;document.body.style.pointerEvents=""}
+  finally{maintenance=false;document.body.inert=false}
 }
 async function diskHistory(){
   if(!disk)return;
@@ -118,7 +119,7 @@ function pasteReply(){if(busy||proposal){alert("Ολοκλήρωσε πρώτα 
 function showWorld(){const d=modal("Ο κόσμος της ιστορίας");d.append(e("p","Μόνο όσα έχεις αποφασίσει. Οι ιδέες και οι δοκιμές δεν μπαίνουν αυτόματα εδώ.","muted"));if(!state.world.length)d.append(e("p","Δεν έχεις προσθέσει ακόμη στοιχεία.","note"));for(const item of state.world){const section=e("section",undefined,"worlditem");section.append(e("h3",item.title),e("p",item.text));actions(section,b("Επεξεργασία",()=>editWorld(item)),b("Αφαίρεση",()=>{if(confirm("Να αφαιρεθεί από τον επιβεβαιωμένο κόσμο;")){mutate(()=>state.world=state.world.filter(x=>x!==item));showWorld()}},"danger"));d.append(section)}actions(d,b("+ Επιβεβαιωμένο στοιχείο",()=>editWorld(null),"primary"))}
 function editWorld(item){const d=modal(item?"Επεξεργασία":"Νέο στοιχείο");const title=field(d,"Όνομα",item?.title||"",()=>{},{single:true}),text=field(d,"Τι έχεις αποφασίσει;",item?.text||"",()=>{});actions(d,b("Επιβεβαίωση",()=>{if(!title.value.trim()||!text.value.trim())return;mutate(()=>{if(item){item.title=title.value;item.text=text.value}else state.world.push({id:uid(),title:title.value,text:text.value})});showWorld()},"primary"))}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=e("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function showMenu(){const d=modal("Το έργο σου");if(disk){d.append(e("p","Έκδοση "+disk.version.slice(0,8)+" · "+disk.path,"note"));actions(d,b("Ενημέρωση εφαρμογής",()=>maintenanceAction("/api/update"),"primary"),b("Ιστορικό",diskHistory),b("Backup",()=>maintenanceAction("/api/backup")));actions(d,b("Προηγούμενη έκδοση εφαρμογής",()=>{if(confirm("Επαναφορά προηγούμενου κώδικα; Το βιβλίο δεν αλλάζει."))maintenanceAction("/api/rollback")}),b("Επανάληψη αποθήκευσης",()=>{blocked=false;flush()}));rule(d);}if(loadWarning)d.append(e("p",loadWarning,"warning"));actions(d,b("Εξαγωγή έργου",()=>download("writer-project.json",JSON.stringify(state,null,2),"application/json")),b("Εισαγωγή έργου",()=>$("import").click()),b("Αναίρεση τελευταίας αλλαγής",()=>{if(history.length&&!busy){state=validate(JSON.parse(history.pop()));proposal=null;save();render();d.close()}}));actions(d,b("Εξαγωγή κειμένου",()=>download("manuscript.md","# "+state.title+"\n\n"+state.scenes.map(s=>"## "+s.title+"\n\n"+(s.prose||"["+s.beat+"]")).join("\n\n"),"text/markdown")),b("Ρυθμίσεις AI",showSettings));rule(d);d.append(e("p","Η νέα έκδοση χρησιμοποιεί διαφορετική τοπική αποθήκευση. Το παλιό έργο δεν μεταφέρεται αυτόματα ώστε να μην εισαχθούν μη εγκεκριμένα στοιχεία. Μπορείς να το ανοίξεις χωριστά.","note"));const legacy=e("a","Προηγούμενη έκδοση (v0.2)");legacy.href="legacy.html";legacy.style.color="var(--gold)";d.append(legacy);actions(d,b("Νέο κενό έργο",()=>{if(busy)return;if(confirm("Να ξεκινήσεις νέο κενό έργο; Εξήγαγε πρώτα αντίγραφο.")){mutate(()=>{state=blank();selected=null;proposal=null});d.close()}},"danger"))}
+function showMenu(){const d=modal("Το έργο σου");if(disk){d.append(e("p","Έκδοση "+disk.version.slice(0,8)+" · "+disk.path,"note"));actions(d,b("Ενημέρωση εφαρμογής",()=>maintenanceAction("/api/update"),"primary"),b("Ιστορικό",diskHistory),b("Backup",()=>maintenanceAction("/api/backup")));actions(d,b("Προηγούμενη έκδοση εφαρμογής",()=>{if(confirm("Επαναφορά προηγούμενου κώδικα; Το βιβλίο δεν αλλάζει."))maintenanceAction("/api/rollback")}),b("Επανάληψη αποθήκευσης",()=>{if(disk.project!==null&&blocked&&!dirty){alert("Εξήγαγε πρώτα το αντίγραφο του browser και επαναφόρτωσε.");return}blocked=false;flush()}));rule(d);}if(loadWarning)d.append(e("p",loadWarning,"warning"));actions(d,b("Εξαγωγή έργου",()=>download("writer-project.json",JSON.stringify(state,null,2),"application/json")),b("Εισαγωγή έργου",()=>$("import").click()),b("Αναίρεση τελευταίας αλλαγής",()=>{if(history.length&&!busy){state=validate(JSON.parse(history.pop()));proposal=null;save();render();d.close()}}));actions(d,b("Εξαγωγή κειμένου",()=>download("manuscript.md","# "+state.title+"\n\n"+state.scenes.map(s=>"## "+s.title+"\n\n"+(s.prose||"["+s.beat+"]")).join("\n\n"),"text/markdown")),b("Ρυθμίσεις AI",showSettings));rule(d);d.append(e("p","Η έκδοση v3 μεταφέρεται στον δίσκο την πρώτη φορά, από τον ίδιο browser και την ίδια διεύθυνση localhost:8000. Τα παλαιότερα έργα v0.2 δεν μεταφέρονται αυτόματα.","note"));const legacy=e("a","Προηγούμενη έκδοση (v0.2)");legacy.href="legacy.html";legacy.style.color="var(--gold)";d.append(legacy);actions(d,b("Νέο κενό έργο",()=>{if(busy)return;if(confirm("Να ξεκινήσεις νέο κενό έργο; Εξήγαγε πρώτα αντίγραφο.")){mutate(()=>{state=blank();selected=null;proposal=null});d.close()}},"danger"))}
 $("title").oninput=ev=>mutate(()=>state.title=ev.target.value,false);$("world").onclick=showWorld;$("quickUpdate").onclick=()=>maintenanceAction("/api/update");$("menu").onclick=showMenu;$("import").onchange=async ev=>{try{if(busy)throw Error("Περίμενε να ολοκληρωθεί το AI.");const f=ev.target.files[0];if(!f)return;const p=validate(JSON.parse(await f.text()));if(confirm("Να αντικατασταθεί το τρέχον έργο με το επιλεγμένο;")){mutate(()=>{state=p;selected=null;proposal=null});$("dialog").close()}}catch(err){alert(err.message)}finally{ev.target.value=""}};
 render();bootDisk();
 </script></body></html>
