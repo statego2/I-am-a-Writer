@@ -1,0 +1,10 @@
+name: Storage tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile server.py
+      - run: python3 -m unittest -v test_server
+      - run: bash -n install-mac.sh
