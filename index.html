@@ -31,7 +31,7 @@ async function flush(){
   if(inflight){await inflight;return dirty?flush():!blocked}
   if(!dirty)return true;
   const snapshot=JSON.parse(JSON.stringify(state));dirty=false;
-  inflight=(async()=>{try{const result=await request("/api/save",{expected:disk.revision,project:snapshot});disk.revision=result.revision;status(dirty?"Αποθήκευση…":"Στον δίσκο ✓");return true}catch(err){dirty=true;blocked=true;status(err.status===409?"Σύγκρουση — εξήγαγε αντίγραφο":"Δεν αποθηκεύτηκε — πάτησε Επανάληψη");return false}})();
+  inflight=(async()=>{try{const result=await request("/api/save",{expected:disk.revision,project:snapshot});disk.revision=result.revision;status(dirty?"Αποθήκευση…":result.warning?"Στον δίσκο ✓ · Backup απέτυχε":"Στον δίσκο ✓");return true}catch(err){dirty=true;blocked=true;status(err.status===409?"Σύγκρουση — εξήγαγε αντίγραφο":"Δεν αποθηκεύτηκε — πάτησε Επανάληψη");return false}})();
   const ok=await inflight;inflight=null;if(ok&&dirty)return flush();return ok
 }
 window.addEventListener("beforeunload",ev=>{if(disk&&(dirty||inflight||blocked)){ev.preventDefault();ev.returnValue=""}});
