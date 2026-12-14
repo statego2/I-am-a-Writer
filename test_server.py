@@ -9,11 +9,12 @@ def project(title="Test"):
 class Storage(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
-        self.old=server.DATA
+        self.old=server.DATA,server.RELEASES
         server.DATA=Path(self.temp.name)/"Data"
+        server.RELEASES=Path(self.temp.name)/"Releases"
         server.init()
     def tearDown(self):
-        server.DATA=self.old
+        server.DATA,server.RELEASES=self.old
         self.temp.cleanup()
     def test_persistence_history_and_conflict(self):
         first=server.store(project(),0)
