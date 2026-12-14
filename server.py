@@ -163,7 +163,15 @@ class Handler(BaseHTTPRequestHandler):
             expected=body["expected"]
             path=urlsplit(self.path).path
             if path=="/api/save":
-                return self.reply(200,{"revision":store(body["project"],expected)})
+                rev=store(body["project"],expected)
+                warning=None
+                try:
+                    with LOCK:
+                        folder=DATA/"Backups"
+                        if not folder.exists() or not any(p.name.endswith("-auto.json") and time.time()-p.stat().st_mtime<3600 for p in folder.glob("*.json")):
+                            backup("auto")
+                except OSError as exc: warning="Automatic JSON backup failed: "+str(exc)
+                return self.reply(200,{"revision":rev,"warning":warning})
             if path=="/api/backup":
                 with LOCK,connect() as db:
                     if current(db)[0]!=expected: raise Conflict("Stale revision")
