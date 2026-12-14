@@ -47,4 +47,4 @@ $('backup').onclick=()=>download('story-project.json',JSON.stringify(state,null,
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const s=validate(JSON.parse(await f.text()));if(confirm('Replace current workspace with imported project? Export current project first if needed.'))change(()=>{state=s;selected=null})}catch(err){alert('Import failed: '+err.message)}finally{e.target.value=''}};
 $('exportText').onclick=()=>download('manuscript.md','# '+state.title+'\n\n'+state.acts.map(a=>'## '+a.title+'\n\n'+state.scenes.filter(s=>s.act===a.id).map(s=>'### '+s.title+'\n\n'+(s.prose||'[Unwritten: '+s.beat+']')).join('\n\n')).join('\n\n'),'text/markdown');
 render();
-</script></body></html>
+</script><script src="studio-v2.js"></script></body></html>
