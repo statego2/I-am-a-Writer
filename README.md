@@ -1,32 +1,28 @@
-# I am a Writer — Studio v3
+# I am a Writer — Local Studio
 
-An experimental, local-first creative workspace for developing stories without being forced to write prose.
+## One-time Mac installation
 
-## Open
+If the old development server is running, stop it with Ctrl+C in its Terminal. In your existing checkout:
 
 ```bash
-git pull
-python3 -m http.server 8000 --bind 127.0.0.1
+git pull --ff-only
+bash install-mac.sh
 ```
 
-Open http://localhost:8000. No dependencies or build step.
+Open **I am a Writer** in ~/Applications (Spotlight/Finder). The launcher starts a loopback-only Python backend and opens http://localhost:8000. Use the same browser and hostname as before; the first launch migrates the existing v3 browser project to disk if the disk is empty. Export a safety copy from the old UI before installation if possible. No private project is committed.
 
-## Three interaction prototypes
+## Daily use
 
-- **Σκηνές** — edit story moments, reorder with drag-and-drop or arrows, optionally expand into prose.
-- **Συζήτηση** — creative conversation with an optional local Ollama model or a manual copy/paste AI bridge. Structured proposals for a new scene, scene edit or vision edit are previewed and need explicit approval.
-- **Δομή** — move between the overall story idea, optional chapters and scenes.
+- ↻ Update: flush current edits, fetch the fixed public GitHub repository's main branch, stage compatible frontend assets and switch the active release. Reload automatically. Roll back via ··· if needed.
+- The backend and launcher themselves are not hot-updated; their upgrades require rerunning the installer and restarting the server.
+- Project changes are debounced and committed to SQLite. "Στον δίσκο ✓" means the latest save was acknowledged. A browser recovery mirror is retained, and concurrent stale revisions are rejected.
+- The same project opens on each launch. Import is only needed to replace it explicitly.
+- ··· → Ιστορικό restores a previous revision (the current revision remains in history). Backup creates an independent JSON copy. Automatic JSON snapshots occur on the first successful save of each hour with activity.
+- Data resides in ~/Library/Application Support/I am a Writer/Data, separately from Code and Releases. Back up that folder to an independent disk. Revision history currently grows without automatic pruning.
+- The application uses a browser window, not a fully native editor. Local Ollama is optional.
 
-All three share the same local project. The world dialog contains only explicitly confirmed material. The new project begins empty; there is no invented plot or automatic import from v0.2.
+## Tests
 
-## Local AI
+`python3 -m unittest -v test_server` runs storage and failed-update regression tests. GitHub CI runs them on pushes. Browser and macOS launcher acceptance tests still require a real Mac. The update mechanism validates compatibility markers but cannot guarantee every future release is visually or behaviorally correct; rollback is provided.
 
-In Συζήτηση → Ρυθμίσεις AI, enter the name of an installed Ollama model. Ollama must be running on 127.0.0.1:11434; configure its allowed browser origin (http://localhost:8000) if required. Sending a message explicitly sends the project context and recent conversation to the local model. No cloud integration, no API key. The manual bridge is available without Ollama; review context before sharing with any outside service.
-
-## Privacy and backups
-
-This public repository contains application code only, not the novel. Keep private project files outside the checkout. Use ··· → Εισαγωγή έργου to load a v3 JSON project; export backups regularly. Local storage can be cleared, and is not encrypted. Undo is session-local. The old v0.2 application and its old local storage are accessible at http://localhost:8000/legacy.html on the same origin; old content is not automatically migrated.
-
-## Validation
-
-JavaScript syntax checked; 13 smoke checks passed in a simulated DOM, including view rendering, scene creation/reorder, local save, explicit approval and rejection of stale or invalid proposals. Real-browser interaction, visual polish and live Ollama integration still require testing. This is a prototype, not a finished production editor.
+The original v0.2 is available at /legacy.html. The v3 project migrates only from the same browser origin; other browsers, hostname or port require a one-time export/import. No story data is bundled.
