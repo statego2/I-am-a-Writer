@@ -53,6 +53,9 @@ textarea.documentText.prose{min-height:160px}textarea::placeholder{color:#777b7b
 dialog{background:var(--paper);border-radius:11px}.proposal pre{max-height:none;overflow:visible}
 @media(min-width:1500px){.page{padding-top:48px}}
 @media(max-width:850px){header{padding:12px 16px}.tabs{order:3;justify-content:center;width:100%;border-top:1px solid var(--line);padding-top:8px}.page{padding:23px 17px 60px}.split,.layout-chat{grid-template-columns:1fr;gap:25px}.layout-world .left,.layout-visual .left{position:static;max-height:none;overflow:visible;padding:0}.layout-world .inspector,.layout-visual .inspector{border-left:0;border-top:1px solid var(--line);padding:25px 0 0}.hero{padding-bottom:17px;margin-bottom:19px}.sceneRail{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.save{max-width:110px}.docTitle{font-size:30px}}
+</style><style>
+.layout-visual{display:block}.layout-visual .left{max-width:880px;margin:auto}.layout-visual .inspector{display:none}.flowCard{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:15px;margin:12px 0}.flowCard:focus-within{border-color:var(--gold)}.flowNum{color:var(--gold);font-size:11px;padding-top:7px;cursor:grab}.flowBody{min-width:0}.flowTitle{font-size:12px;color:var(--dim)}.flowBeat{width:100%;min-height:36px;border:0;background:transparent;padding:4px 0;resize:none;overflow:hidden;font:400 18px/1.6 Georgia,serif}.flowTools{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.flowTools button{font-size:12px;padding:5px 9px;color:var(--dim)}.flowComposer{margin-top:22px;border:1px dashed #80745c;border-radius:11px;padding:15px}.flowComposer textarea{min-height:42px;border:0;background:transparent;resize:none;overflow:hidden;padding:5px 0;font:400 19px/1.6 Georgia,serif}.flowComposer .actions{justify-content:space-between}.flowComposer .note{margin:0}.flowCard [hidden]{display:none}
+@media(max-width:600px){.flowCard{padding:10px;grid-template-columns:20px minmax(0,1fr);gap:6px}.flowBeat{font-size:17px}.flowTools button{padding:7px}.flowComposer{padding:10px}}
 </style></head>
 <body><header><span class="brand">I am a Writer<span style="color:var(--gold)">.</span></span><nav class="tabs" id="tabs" aria-label="Τρόποι δημιουργίας"></nav><div class="tools"><span class="save" id="save"></span><button id="quickUpdate" title="Ενημέρωση από το GitHub">↻ Update</button><button id="menu">···</button></div></header>
 <main class="page"><section class="hero"><div class="eyebrow">I AM A WRITER / STUDIO</div><textarea class="title" id="title" rows="1" aria-label="Τίτλος έργου"></textarea><p class="subtitle" id="subtitle"></p></section><div id="subnav" class="subnav"></div><div class="split" id="workspace"><section class="left" id="main"></section><aside class="inspector" id="side"></aside></div></main>
@@ -120,7 +123,7 @@ async function maintenanceAction(path,extra={}){
   try{
     if(!await flush())throw Error("Δεν αποθηκεύτηκε το έργο. Εξήγαγε αντίγραφο ή διόρθωσε τη σύνδεση.");
     status("Εκτέλεση…");const result=await request(path,{expected:disk.revision,...extra});
-    if(path==="/api/restore"){state=validate(result.project);disk.revision=result.revision;selected=null;worldSelected=null;proposal=null;history=[];try{localStorage.setItem(K,JSON.stringify(state))}catch{}render();$("dialog").close();status("Επαναφέρθηκε στον δίσκο ✓")}
+    if(path==="/api/restore"){state=validate(result.project);disk.revision=result.revision;selected=null;worldSelected=null;flowDraft="";flowOpen=null;proposal=null;history=[];try{localStorage.setItem(K,JSON.stringify(state))}catch{}render();$("dialog").close();status("Επαναφέρθηκε στον δίσκο ✓")}
     else if(path==="/api/update"||path==="/api/rollback"){if(result.changed===false){status("Ήδη στην τελευταία έκδοση");alert("Η εφαρμογή είναι ενημερωμένη.")}else{location.reload()}}
     else{status("Αντίγραφο ασφαλείας ✓");alert("Αποθηκεύτηκε αντίγραφο στον φάκελο Data/Backups.")}
   }catch(err){status("Η ενέργεια απέτυχε");alert(err.message)}
@@ -144,7 +147,7 @@ function actions(root,...children){const d=e("div",undefined,"actions");d.append
 function rule(root){root.append(e("div",undefined,"rule"))}
 function chosen(){return state.scenes.find(s=>s.id===selected)}
 function select(id){selected=id;render()}
-function addScene(chapter=""){const s={id:uid(),title:"Νέα σκηνή",beat:"",prose:"",chapter};mutate(()=>{state.scenes.push(s);selected=s.id;mode="visual"});$("sceneTitle")?.focus()}
+function addScene(chapter=""){const s={id:uid(),title:"Νέα σκηνή",beat:"",prose:"",chapter};mutate(()=>{state.scenes.push(s);selected=s.id;flowOpen=s.id;mode="visual"});$("flowBeat-"+s.id)?.focus()}
 function addChapter(){const title=prompt("Τίτλος ενότητας","Νέα ενότητα");if(title?.trim())mutate(()=>state.chapters.push({id:uid(),title:title.trim()}))}
 function reorder(id,target){if(id===target)return;const s=state.scenes.find(x=>x.id===id);if(!s||!state.scenes.some(x=>x.id===target))return;mutate(()=>{state.scenes=state.scenes.filter(x=>x.id!==id);state.scenes.splice(state.scenes.findIndex(x=>x.id===target),0,s)})}
 function shift(id,d){const i=state.scenes.findIndex(s=>s.id===id),j=i+d;if(i<0||j<0||j>=state.scenes.length)return;mutate(()=>{[state.scenes[i],state.scenes[j]]=[state.scenes[j],state.scenes[i]]})}
@@ -166,9 +169,9 @@ function render(){
     for(const [id,label] of [["visual","Σκηνές"],["outline","Μεγάλη εικόνα & δομή"]]){const n=b(label,()=>navigate(id),mode===id?"active":"");n.setAttribute("aria-current",mode===id?"page":"false");sub.append(n)}
   }else if(mode==="chat"){sub.append(b("← Επιστροφή στο έργο",()=>navigate(aiReturn),"backlink"))}
   const root=$("main"),side=$("side"),workspace=$("workspace");root.replaceChildren();side.replaceChildren();
-  workspace.className="split layout-"+mode;side.hidden=mode==="outline";
+  workspace.className="split layout-"+mode;side.hidden=mode==="outline"||mode==="visual";
   if(mode==="world"){worldIndex(root);worldDocument(side)}
-  else if(mode==="visual"){visual(root);inspector(side)}
+  else if(mode==="visual"){visual(root)}
   else if(mode==="outline")outline(root);
   else if(mode==="chat"){chat(root);chatSide(side)}
   requestAnimationFrame(fitAll)
@@ -194,19 +197,26 @@ function worldDocument(root){
     tools.classList.add("documentActions");root.append(article)
   });
 }
+
+let flowOpen=null,flowDraft="";
+function flowName(t){const a=t.trim().split("\n")[0];return a.length>64?a.slice(0,61)+"…":a||"Νέα σκηνή"}
+function flowAdd(){const beat=flowDraft.trim();if(!beat)return;const s={id:uid(),title:flowName(beat),beat,prose:"",chapter:""};flowDraft="";flowOpen=null;mutate(()=>{state.scenes.push(s);selected=s.id;mode="visual"});$("flowDraft")?.focus()}
 function visual(root){
-  const head=e("div",undefined,"sectionhead");head.append(e("h2","Σκηνές"),b("+",()=>addScene(),"addIcon"));root.append(head);
-  root.append(e("div",state.scenes.length+" αφηγηματικές στιγμές","railCount"));
-  if(!state.scenes.length){root.append(e("p","Δεν υπάρχουν ακόμη σκηνές.","note"));actions(root,b("+ Νέα σκηνή",()=>addScene(),"subtleAdd"));return}
-  const list=e("div",undefined,"sceneRail");state.scenes.forEach((s,i)=>{
-    const row=e("article",undefined,"scene"+(s.id===selected?" selected":""));
-    row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-label",s.title);
-    row.onclick=()=>select(s.id);row.onkeydown=ev=>{if(ev.target===row&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();select(s.id)}};
-    row.draggable=true;row.ondragstart=ev=>ev.dataTransfer.setData("text/plain",s.id);row.ondragover=ev=>ev.preventDefault();row.ondrop=ev=>{ev.preventDefault();reorder(ev.dataTransfer.getData("text/plain"),s.id)};
-    row.append(e("div",String(i+1).padStart(2,"0"),"num"),e("h3",s.title));
-    const controls=e("div",undefined,"move");for(const [t,d] of [["↑",-1],["↓",1]]){const n=b(t,ev=>{ev.stopPropagation();shift(s.id,d)});n.disabled=i+d<0||i+d>=state.scenes.length;n.setAttribute("aria-label",d<0?"Προηγούμενη θέση":"Επόμενη θέση");controls.append(n)}
-    row.append(controls);list.append(row)
-  });root.append(list);actions(root,b("+ Νέα σκηνή",()=>addScene(),"subtleAdd"))
+  if(!state.scenes.some(s=>s.id===flowOpen))flowOpen=null;
+  const h=e("div",undefined,"sectionhead");h.append(e("h2","Story Flow"),e("span",state.scenes.length+" σκηνές","note"));root.append(h);
+  for(const [i,s] of state.scenes.entries()){
+    const card=e("article",undefined,"flowCard"),num=e("span",String(i+1).padStart(2,"0"),"flowNum"),body=e("div",undefined,"flowBody");card.append(num,body);root.append(card);
+    num.draggable=true;num.title="Σύρε για αλλαγή σειράς";num.ondragstart=ev=>ev.dataTransfer.setData("text/plain",s.id);card.ondragover=ev=>{if(ev.dataTransfer.types.includes("text/plain"))ev.preventDefault()};card.ondrop=ev=>{const id=ev.dataTransfer.getData("text/plain");if(state.scenes.some(x=>x.id===id)){ev.preventDefault();reorder(id,s.id)}};
+    const title=e("div",s.title,"flowTitle");title.hidden=s.title===flowName(s.beat)||s.title==="Νέα σκηνή";body.append(title);
+    const beat=e("textarea");beat.id="flowBeat-"+s.id;beat.className="flowBeat growing";beat.rows=1;beat.value=s.beat;beat.placeholder="Τι συμβαίνει;";beat.setAttribute("aria-label","Σκηνή "+(i+1));beat.oninput=()=>{mutate(()=>s.beat=beat.value,false);title.hidden=s.title===flowName(s.beat)||s.title==="Νέα σκηνή";fit(beat)};body.append(beat);
+    const tools=e("div",undefined,"flowTools"),open=flowOpen===s.id,moves=e("div"),toggle=b(open?"− Σύμπτυξη":"+ Ανάπτυξη",()=>{flowOpen=open?null:s.id;selected=s.id;render()});toggle.setAttribute("aria-expanded",String(open));tools.append(toggle,moves);body.append(tools);
+    for(const [txt,d] of [["↑",-1],["↓",1]]){const btn=b(txt,()=>shift(s.id,d));btn.disabled=i+d<0||i+d>=state.scenes.length;btn.setAttribute("aria-label",d<0?"Πάνω":"Κάτω");moves.append(btn)}
+    if(open){rule(body);field(body,"Τίτλος",s.title,v=>{mutate(()=>s.title=v,false);title.textContent=v;title.hidden=v===flowName(s.beat)||v==="Νέα σκηνή"},{single:true});field(body,"Λογοτεχνικό κείμενο",s.prose,v=>mutate(()=>s.prose=v,false),{document:true,prose:true});
+    if(state.chapters.length){const picker=e("select");picker.setAttribute("aria-label","Ενότητα σκηνής");for(const ch of [{id:"",title:"Χωρίς ενότητα"},...state.chapters]){const opt=e("option",ch.title);opt.value=ch.id;picker.append(opt)}picker.value=s.chapter;picker.onchange=()=>mutate(()=>s.chapter=picker.value,false);body.append(e("label","Ενότητα","label"),picker)}
+    actions(body,b("Εξερεύνηση με AI",()=>{selected=s.id;openAI("visual")},"quiet"),b("Διαγραφή",()=>{if(confirm("Να αφαιρεθεί αυτή η σκηνή;"))mutate(()=>{state.scenes=state.scenes.filter(x=>x.id!==s.id);selected=null;flowOpen=null})},"danger"))}
+  }
+  const form=e("form",undefined,"flowComposer"),draft=e("textarea");draft.id="flowDraft";draft.className="growing";draft.rows=1;draft.value=flowDraft;draft.placeholder=state.scenes.length?"Τι συμβαίνει στη συνέχεια;":"Πώς ξεκινά η ιστορία;";draft.setAttribute("aria-label","Νέα σκηνή");form.append(draft);root.append(form);
+  const submit=b("+ Επόμενη σκηνή",()=>{},"primary");submit.type="submit";submit.disabled=!flowDraft.trim();actions(form,e("p","Enter: επόμενη σκηνή · Shift + Enter: νέα γραμμή","note"),submit);draft.oninput=()=>{flowDraft=draft.value;submit.disabled=!flowDraft.trim();fit(draft)};draft.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();flowAdd()}};form.onsubmit=ev=>{ev.preventDefault();flowAdd()}
 }
 function outline(root){
   const doc=e("article",undefined,"overviewDoc");
@@ -257,7 +267,7 @@ function showWorld(){navigate("world")}
 function editWorld(item){const d=modal(item?"Επεξεργασία":"Νέο στοιχείο του κόσμου");const title=field(d,"Όνομα",item?.title||"",()=>{},{single:true}),text=field(d,"Περιγραφή",item?.text||"",()=>{},{document:true});actions(d,b("Αποθήκευση",()=>{if(!title.value.trim())return;mutate(()=>{if(item){item.title=title.value;item.text=text.value;worldSelected=item.id}else{const entry={id:uid(),title:title.value,text:text.value};state.world.push(entry);worldSelected=entry.id}mode="world"});d.close()},"primary"));title.focus()}
 
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=e("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function showMenu(){const d=modal("Το έργο σου");if(disk){d.append(e("p","Έκδοση "+disk.version.slice(0,8)+" · "+disk.path,"note"));actions(d,b("Ενημέρωση εφαρμογής",()=>maintenanceAction("/api/update"),"primary"),b("Ιστορικό",diskHistory),b("Backup",()=>maintenanceAction("/api/backup")));actions(d,b("Προηγούμενη έκδοση εφαρμογής",()=>{if(confirm("Επαναφορά προηγούμενου κώδικα; Το βιβλίο δεν αλλάζει."))maintenanceAction("/api/rollback")}),b("Επανάληψη αποθήκευσης",()=>{if(disk.project!==null&&blocked&&!dirty){alert("Εξήγαγε πρώτα το αντίγραφο του browser και επαναφόρτωσε.");return}blocked=false;flush()}));rule(d);}if(loadWarning)d.append(e("p",loadWarning,"warning"));actions(d,b("Εξαγωγή έργου",()=>download("writer-project.json",JSON.stringify(state,null,2),"application/json")),b("Εισαγωγή έργου",()=>$("import").click()),b("Αναίρεση τελευταίας αλλαγής",()=>{if(history.length&&!busy){state=validate(JSON.parse(history.pop()));proposal=null;save();render();d.close()}}));actions(d,b("Εξαγωγή κειμένου",()=>download("manuscript.md","# "+state.title+"\n\n"+state.scenes.map(s=>"## "+s.title+"\n\n"+(s.prose||"["+s.beat+"]")).join("\n\n"),"text/markdown")),b("Ρυθμίσεις AI",showSettings));rule(d);d.append(e("p","Η έκδοση v3 μεταφέρεται στον δίσκο την πρώτη φορά, από τον ίδιο browser και την ίδια διεύθυνση localhost:8000. Τα παλαιότερα έργα v0.2 δεν μεταφέρονται αυτόματα.","note"));const legacy=e("a","Προηγούμενη έκδοση (v0.2)");legacy.href="legacy.html";legacy.style.color="var(--gold)";d.append(legacy);actions(d,b("Νέο κενό έργο",()=>{if(busy)return;if(confirm("Να ξεκινήσεις νέο κενό έργο; Εξήγαγε πρώτα αντίγραφο.")){mutate(()=>{state=blank();selected=null;worldSelected=null;proposal=null});d.close()}},"danger"))}
-$("title").oninput=ev=>{mutate(()=>state.title=ev.target.value,false);fit(ev.target)};$("quickUpdate").onclick=()=>maintenanceAction("/api/update");$("menu").onclick=showMenu;$("import").onchange=async ev=>{try{if(busy)throw Error("Περίμενε να ολοκληρωθεί το AI.");const f=ev.target.files[0];if(!f)return;const p=validate(JSON.parse(await f.text()));if(confirm("Να αντικατασταθεί το τρέχον έργο με το επιλεγμένο;")){mutate(()=>{state=p;selected=null;worldSelected=null;proposal=null});$("dialog").close()}}catch(err){alert(err.message)}finally{ev.target.value=""}};
+function showMenu(){const d=modal("Το έργο σου");if(disk){d.append(e("p","Έκδοση "+disk.version.slice(0,8)+" · "+disk.path,"note"));actions(d,b("Ενημέρωση εφαρμογής",()=>maintenanceAction("/api/update"),"primary"),b("Ιστορικό",diskHistory),b("Backup",()=>maintenanceAction("/api/backup")));actions(d,b("Προηγούμενη έκδοση εφαρμογής",()=>{if(confirm("Επαναφορά προηγούμενου κώδικα; Το βιβλίο δεν αλλάζει."))maintenanceAction("/api/rollback")}),b("Επανάληψη αποθήκευσης",()=>{if(disk.project!==null&&blocked&&!dirty){alert("Εξήγαγε πρώτα το αντίγραφο του browser και επαναφόρτωσε.");return}blocked=false;flush()}));rule(d);}if(loadWarning)d.append(e("p",loadWarning,"warning"));actions(d,b("Εξαγωγή έργου",()=>download("writer-project.json",JSON.stringify(state,null,2),"application/json")),b("Εισαγωγή έργου",()=>$("import").click()),b("Αναίρεση τελευταίας αλλαγής",()=>{if(history.length&&!busy){state=validate(JSON.parse(history.pop()));proposal=null;save();render();d.close()}}));actions(d,b("Εξαγωγή κειμένου",()=>download("manuscript.md","# "+state.title+"\n\n"+state.scenes.map(s=>"## "+s.title+"\n\n"+(s.prose||"["+s.beat+"]")).join("\n\n"),"text/markdown")),b("Ρυθμίσεις AI",showSettings));rule(d);d.append(e("p","Η έκδοση v3 μεταφέρεται στον δίσκο την πρώτη φορά, από τον ίδιο browser και την ίδια διεύθυνση localhost:8000. Τα παλαιότερα έργα v0.2 δεν μεταφέρονται αυτόματα.","note"));const legacy=e("a","Προηγούμενη έκδοση (v0.2)");legacy.href="legacy.html";legacy.style.color="var(--gold)";d.append(legacy);actions(d,b("Νέο κενό έργο",()=>{if(busy)return;if(confirm("Να ξεκινήσεις νέο κενό έργο; Εξήγαγε πρώτα αντίγραφο.")){mutate(()=>{state=blank();selected=null;worldSelected=null;flowDraft="";flowOpen=null;proposal=null});d.close()}},"danger"))}
+$("title").oninput=ev=>{mutate(()=>state.title=ev.target.value,false);fit(ev.target)};$("quickUpdate").onclick=()=>maintenanceAction("/api/update");$("menu").onclick=showMenu;$("import").onchange=async ev=>{try{if(busy)throw Error("Περίμενε να ολοκληρωθεί το AI.");const f=ev.target.files[0];if(!f)return;const p=validate(JSON.parse(await f.text()));if(confirm("Να αντικατασταθεί το τρέχον έργο με το επιλεγμένο;")){mutate(()=>{state=p;selected=null;worldSelected=null;flowDraft="";flowOpen=null;proposal=null});$("dialog").close()}}catch(err){alert(err.message)}finally{ev.target.value=""}};
 render();bootDisk();
 </script></body></html>
