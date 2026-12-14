@@ -1,40 +1,32 @@
-# I am a Writer
+# I am a Writer — Studio v3
 
-A local-first experimental narrative design studio. Edit the story rather than just its prose.
+An experimental, local-first creative workspace for developing stories without being forced to write prose.
 
-## Run
+## Open
 
-Clone or download this repository and open `index.html` in a modern browser. No build step or dependencies. For a stable local origin, run `python3 -m http.server 8000` in the repository directory and open http://localhost:8000.
+```bash
+git pull
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-## v0.1
+Open http://localhost:8000. No dependencies or build step.
 
-- Vision, scene board with drag-and-drop, presentation-order timeline, story bible and manuscript.
-- Scene direction, duplication, reordering and undo (session only).
-- Context-aware AI brief generation, manual copy/paste response, alternatives and explicit prose replacement.
-- Browser-local autosave and JSON backup/restore; Markdown manuscript export.
+## Three interaction prototypes
 
-No direct LLM integration yet. Browser storage is not encrypted or synced, and can be cleared; export backups. Review the AI brief before sharing with an external model. No original novel content is included in this public repository.
+- **Σκηνές** — edit story moments, reorder with drag-and-drop or arrows, optionally expand into prose.
+- **Συζήτηση** — creative conversation with an optional local Ollama model or a manual copy/paste AI bridge. Structured proposals for a new scene, scene edit or vision edit are previewed and need explicit approval.
+- **Δομή** — move between the overall story idea, optional chapters and scenes.
 
-## Next experiments
+All three share the same local project. The world dialog contains only explicitly confirmed material. The new project begins empty; there is no invented plot or automatic import from v0.2.
 
-1. Import the original novel and creative bible privately, preserving source and canon status.
-2. Compare montage, graph and hierarchical editing workflows.
-3. Add structured AI proposals, diff and approval, scoped context and continuity checks.
-4. Add durable revision history and separate story chronology from presentation order.
+## Local AI
 
-This is an initial implementation, not a production-ready editor. Browser interaction testing remains to be done.
+In Συζήτηση → Ρυθμίσεις AI, enter the name of an installed Ollama model. Ollama must be running on 127.0.0.1:11434; configure its allowed browser origin (http://localhost:8000) if required. Sending a message explicitly sends the project context and recent conversation to the local model. No cloud integration, no API key. The manual bridge is available without Ollama; review context before sharing with any outside service.
 
-## v0.2 — director's workspace
+## Privacy and backups
 
-- Overview: creative session starters and unfinished scenes.
-- Montage: drag scenes across act/thread lanes; filter by title, POV, purpose or beat.
-- Timeline: separate sortable story-time keys from presentation order.
-- Director fields: scene purpose, emotion, thread, time and linked canon; split and merge scenes.
-- Relationships: explicit causal/thematic links between scenes and canon entries.
-- Source Inbox: import original Markdown/TXT/JSON as reference, not canon.
-- Revisions: named persistent browser-local checkpoints (up to 20; not included in project JSON).
-- Optional Ollama connection: start your local server, install a model and allow the precise browser origin (e.g. `http://localhost:8000`) through Ollama's OLLAMA_ORIGINS configuration if required. The app sends only the visible brief to 127.0.0.1:11434 after confirmation. No external API or credentials required. Use manual AI bridge as fallback.
+This public repository contains application code only, not the novel. Keep private project files outside the checkout. Use ··· → Εισαγωγή έργου to load a v3 JSON project; export backups regularly. Local storage can be cleared, and is not encrypted. Undo is session-local. The old v0.2 application and its old local storage are accessible at http://localhost:8000/legacy.html on the same origin; old content is not automatically migrated.
 
-For this version use `python3 -m http.server 8000 --bind 127.0.0.1` from the project directory and open http://localhost:8000. Existing data in the same browser origin is retained; export JSON from the old origin before switching.
+## Validation
 
-Do not commit private story sources or exports to this public repository. Keep them outside the checkout. The full novel has not been recovered or included.
+JavaScript syntax checked; 13 smoke checks passed in a simulated DOM, including view rendering, scene creation/reorder, local save, explicit approval and rejection of stale or invalid proposals. Real-browser interaction, visual polish and live Ollama integration still require testing. This is a prototype, not a finished production editor.
